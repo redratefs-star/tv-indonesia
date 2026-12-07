@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TV Indonesia</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--tx:#14181f;--mut:#6b7380;--ac:#e5322d;--bd:#e3e6ea;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1114;--card:#1a1d22;--tx:#eef1f4;--mut:#98a1ad;--bd:#2a2f36}}
+:root[data-theme="dark"]{--bg:#0f1114;--card:#1a1d22;--tx:#eef1f4;--mut:#98a1ad;--bd:#2a2f36}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{max-width:720px;margin:0 auto;height:100%;display:flex;flex-direction:column}
+#pl{background:#000;position:relative;aspect-ratio:16/9;width:100%;flex:none}
+video{width:100%;height:100%;background:#000}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;padding:16px;font-size:14px;pointer-events:none}
+#now{padding:8px 14px;font-weight:600;font-size:15px;flex:none;border-bottom:1px solid var(--bd)}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;flex:none}
+.chip{flex:none;padding:7px 13px;border-radius:20px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:14px}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+#q{margin:0 12px 8px;padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:16px;flex:none}
+#list{flex:1;overflow-y:auto;padding:0 12px 12px}
+.it{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;margin-bottom:8px}
+.it.on{border-color:var(--ac)}
+.lg{width:40px;height:40px;border-radius:8px;background:var(--bd);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none;overflow:hidden;color:var(--mut)}
+.lg img{width:100%;height:100%;object-fit:contain}
+.nm{flex:1;min-width:0}
+.nm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm span{font-size:12px;color:var(--mut)}
+.ib{background:none;border:0;font-size:20px;padding:6px;color:var(--tx)}
+.empty{color:var(--mut);text-align:center;padding:24px 8px;font-size:14px}
+#sh{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
+#sh>div{background:var(--card);width:100%;max-width:720px;border-radius:18px 18px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));max-height:80%;overflow-y:auto}
+#sh h3{margin:0 0 10px;font-size:16px}
+#sh button,#sh textarea,#sh input{width:100%;padding:12px;margin-bottom:8px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:15px;text-align:left}
+#sh textarea{min-height:90px;text-align:left}
+#sh .pr{background:var(--ac);border-color:var(--ac);color:#fff;text-align:center}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="pl"><video id="v" controls playsinline autoplay></video><div id="msg">Pilih channel untuk mulai nonton 📺</div></div>
+<div id="now">TV Indonesia</div>
+<div id="chips"></div>
+<input id="q" type="search" placeholder="Cari channel…">
+<div id="list"></div>
+</div>
+<div id="sh"><div id="shc"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
+<script>
+var DEF="https://iptv-org.github.io/iptv/countries/id.m3u";
+var CATS=["Semua","⭐ Favorit","Esport","Kartun","Sinetron","Drama China","Berita","Olahraga","Film","Musik","Lainnya"];
+var RULES=[
+["Esport",/esport|e-sport|gaming|\bgame\b|mpl|mlbb|dota|valorant|free ?fire/i],
+["Kartun",/kartun|cartoon|kids|anak|nick|disney|boomerang|animation|animax|cartoonito|spacetoon|baby|bobo|upin|toon/i],
+["Drama China",/china|chinese|cina|c-?drama|cctv|hunan|iqiyi|mandarin|cgtn|wetv|tencent|youku/i],
+["Sinetron",/sinetron|rcti|sctv|indosiar|mnc ?tv|antv|gtv|trans ?tv|rtv|moji|drama|soap/i],
+["Berita",/news|berita|tv ?one|metro|kompas|cnn|cnbc|bbc|inews|jak ?tv|tvri|antara|al ?jazeera/i],
+["Olahraga",/sport|bola|soccer|football|bein|spotv|champions|liga/i],
+["Film",/film|movie|bioskop|cinema|hbo|axn|flik|cine/i],
+["Musik",/music|musik|mtv|dangdut|lagu|radio|karaoke/i]];
+var ch=[],fav={},ov={},cat="Semua",cur=-1,hls=null,ids=[];
+function ld(k,d){try{var s=localStorage.getItem(k);return s?JSON.parse(s):d}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+fav=ld("tv_fav",{});ov=ld("tv_ov",{});
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function auto(c){for(var i=0;i<RULES.length;i++)if(RULES[i][1].test(c.n+" "+c.g))return RULES[i][0];return "Lainnya"}
+function parse(t){var L=t.split(/\r?\n/),out=[],m=null;
+for(var i=0;i<L.length;i++){var l=L[i].trim();
+if(l.indexOf("#EXTINF")===0){var lg=/tvg-logo="([^"]*)"/.exec(l),gr=/group-title="([^"]*)"/.exec(l),nm=l.substring(l.lastIndexOf(",")+1).trim();
+m={n:nm||"Tanpa nama",l:lg?lg[1]:"",g:gr?gr[1]:""}}
+else if(l&&l.charAt(0)!=="#"&&m){m.u=l;out.push(m);m=null}}
+return out}
+function setList(a){ch=a;render();}
+function catOf(c){return ov[c.u]||auto(c)}
+function render(){
+var q=$("q").value.toLowerCase();
+$("chips").innerHTML=CATS.map(function(c){return '<button class="chip'+(c===cat?" on":"")+'" data-c="'+c+'">'+c+'</button>'}).join("")+'<button class="chip" data-c="__set">⚙️ Playlist</button>';
+ids=[];
+ch.forEach(function(c,i){
+if(q&&(c.n+c.g).toLowerCase().indexOf(q)<0)return;
+if(cat==="⭐ Favorit"){if(!fav[c.u])return}
+else if(cat!=="Semua"&&catOf(c)!==cat)return;
+ids.push(i)});
+$("list").innerHTML=ids.length?ids.map(function(i){var c=ch[i];
+return '<div class="it'+(i===cur?" on":"")+'" data-i="'+i+'"><div class="lg">'+(c.l?'<img src="'+esc(c.l)+'" onerror="this.remove()">':"")+esc(c.n.charAt(0).toUpperCase())+'</div><div class="nm"><b>'+esc(c.n)+'</b><span>'+catOf(c)+'</span></div><button class="ib" data-f="'+i+'">'+(fav[c.u]?"⭐":"☆")+'</button><button class="ib" data-m="'+i+'">⋯</button></div>'}).join(""):'<div class="empty">'+(ch.length?"Tidak ada channel di kategori ini.":"Belum ada channel. Tap ⚙️ Playlist untuk memuat.")+'</div>'}
+function play(i){
+cur=i;var c=ch[i],v=$("v");$("now").textContent=c.n;$("msg").style.display="flex";$("msg").textContent="Memuat "+c.n+"…";
+if(hls){hls.destroy();hls=null}
+function err(){$("msg").style.display="flex";$("msg").textContent="Siaran tidak bisa diputar (mati atau diblokir wilayah). Coba channel lain."}
+v.onplaying=function(){$("msg").style.display="none"};
+if(window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(c.u);hls.attachMedia(v);
+hls.on(Hls.Events.ERROR,function(e,d){if(d.fatal)err()});v.play().catch(function(){})}
+else{v.src=c.u;v.onerror=err;v.play().catch(function(){})}
+render()}
+function sheet(h){$("shc").innerHTML=h;$("sh").style.display="flex"}
+function closeSheet(){$("sh").style.display="none"}
+$("sh").addEventListener("click",function(e){if(e.target===$("sh"))closeSheet()});
+$("chips").addEventListener("click",function(e){var c=e.target.getAttribute("data-c");if(!c)return;
+if(c==="__set")return settings();cat=c;render()});
+$("q").addEventListener("input",render);
+$("list").addEventListener("click",function(e){var t=e.target,f=t.getAttribute("data-f"),m=t.getAttribute("data-m");
+if(f!==null){var u=ch[f].u;if(fav[u])delete fav[u];else fav[u]=1;sv("tv_fav",fav);return render()}
+if(m!==null)return pick(+m);
+var it=t.closest(".it");if(it)play(+it.getAttribute("data-i"))});
+function pick(i){var c=ch[i];
+sheet("<h3>Kategori untuk "+esc(c.n)+"</h3>"+CATS.slice(2).map(function(k){return '<button data-k="'+k+'">'+k+(catOf(c)===k?" ✓":"")+'</button>'}).join("")+'<button data-k="__auto">Otomatis</button>');
+$("shc").onclick=function(e){var k=e.target.getAttribute("data-k");if(!k)return;
+if(k==="__auto")delete ov[c.u];else ov[c.u]=k;sv("tv_ov",ov);closeSheet();render()}}
+function settings(){
+sheet('<h3>Playlist channel</h3><input id="pu" value="'+esc(ld("tv_url",DEF))+'" placeholder="URL playlist M3U"><button class="pr" data-a="url">Muat dari URL</button><textarea id="pt" placeholder="Atau tempel isi M3U di sini"></textarea><button data-a="txt">Muat dari teks</button><button data-a="def">Pakai playlist bawaan (iptv-org Indonesia)</button>');
+$("shc").onclick=function(e){var a=e.target.getAttribute("data-a");if(!a)return;
+if(a==="txt"){var t=$("pt").value;if(t.trim()){load(t,true)}closeSheet()}
+else{var u=a==="def"?DEF:$("pu").value.trim();sv("tv_url",u);closeSheet();fetchList(u)}}}
+function load(t,keep){var a=parse(t);if(!a.length){$("now").textContent="Playlist kosong atau formatnya salah";return}
+if(keep)try{localStorage.setItem("tv_txt",t)}catch(e){}
+$("now").textContent=a.length+" channel dimuat";setList(a)}
+function fetchList(u){$("now").textContent="Mengambil playlist…";
+fetch(u).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){load(t,true)}).catch(function(){
+$("now").textContent="Gagal ambil playlist. Cek internet, atau tempel isi M3U lewat ⚙️ Playlist."})}
+var saved=null;try{saved=localStorage.getItem("tv_txt")}catch(e){}
+render();
+if(saved)load(saved,false);else fetchList(ld("tv_url",DEF));
+</script>
+</body>
+</html>
+
