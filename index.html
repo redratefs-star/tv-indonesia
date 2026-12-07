@@ -50,6 +50,7 @@ video{width:100%;height:100%;background:#000}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
 <script>
 var DEF="https://iptv-org.github.io/iptv/countries/id.m3u";
+var PX=(location.protocol==="https:"&&location.hostname!=="localhost")?"/api/proxy?u=":"";
 var CATS=["Semua","⭐ Favorit","Esport","Kartun","Sinetron","Drama China","Berita","Olahraga","Film","Musik","Lainnya"];
 var RULES=[
 ["Esport",/esport|e-sport|gaming|\bgame\b|mpl|mlbb|dota|valorant|free ?fire/i],
@@ -99,14 +100,18 @@ ids.push(i)});
 $("list").innerHTML=ids.length?ids.map(function(i){var c=ch[i];
 return '<div class="it'+(i===cur?" on":"")+'" data-i="'+i+'"><div class="lg">'+(c.l?'<img src="'+esc(c.l)+'" onerror="this.remove()">':"")+esc(c.n.charAt(0).toUpperCase())+'</div><div class="nm"><b>'+esc(c.n)+'</b><span>'+catOf(c)+' · '+regOf(c)+'</span></div><button class="ib" data-f="'+i+'">'+(fav[c.u]?"⭐":"☆")+'</button><button class="ib" data-m="'+i+'">⋯</button></div>'}).join(""):'<div class="empty">'+(ch.length?"Tidak ada channel di kategori ini.":"Belum ada channel. Tap ⚙️ Playlist untuk memuat.")+'</div>'}
 function play(i){
-cur=i;var c=ch[i],v=$("v");$("now").textContent=c.n;$("msg").style.display="flex";$("msg").textContent="Memuat "+c.n+"…";
-if(hls){hls.destroy();hls=null}
-function err(){$("msg").style.display="flex";$("msg").textContent="Siaran tidak bisa diputar (mati atau diblokir wilayah). Coba channel lain."}
+cur=i;var c=ch[i],v=$("v"),tried=false;$("now").textContent=c.n;$("msg").style.display="flex";$("msg").textContent="Memuat "+c.n+"…";
+function err(why){$("msg").style.display="flex";$("msg").textContent="Siaran tidak bisa diputar ("+why+"). Coba channel lain."}
 v.onplaying=function(){$("msg").style.display="none"};
-if(window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(c.u);hls.attachMedia(v);
-hls.on(Hls.Events.ERROR,function(e,d){if(d.fatal)err()});v.play().catch(function(){})}
-else{v.src=c.u;v.onerror=err;v.play().catch(function(){})}
-render()}
+function go(u){
+if(hls){hls.destroy();hls=null}
+if(window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(u);hls.attachMedia(v);
+hls.on(Hls.Events.ERROR,function(e,d){if(!d.fatal)return;
+if(!tried&&PX){tried=true;$("msg").textContent="Mencoba jalur lewat server…";go(PX+encodeURIComponent(c.u))}
+else err(d.response&&d.response.code?"kode "+d.response.code:(d.details||"error"))});
+v.play().catch(function(){})}
+else{v.src=u;v.onerror=function(){if(!tried&&PX){tried=true;go(PX+encodeURIComponent(c.u))}else err("format tidak didukung")};v.play().catch(function(){})}}
+go(c.u);render()}
 function sheet(h){$("shc").innerHTML=h;$("sh").style.display="flex"}
 function closeSheet(){$("sh").style.display="none"}
 $("sh").addEventListener("click",function(e){if(e.target===$("sh"))closeSheet()});
