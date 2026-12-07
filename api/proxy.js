@@ -1,10 +1,11 @@
 module.exports = async (req, res) => {
   const u = req.query.u;
   if (!u || !/^https?:\/\//i.test(u)) { res.statusCode = 400; return res.end("bad url"); }
-  if (!(req.headers.referer || "").includes(req.headers.host)) { res.statusCode = 403; return res.end("forbidden"); }
+  if (!(req.headers.referer || "").includes(req.headers.host)) { res.statusCode = 401; return res.end("referer"); }
   try {
-    const r = await fetch(u, { redirect: "follow", headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36" } });
+    const r = await fetch(u, { redirect: "follow", signal: AbortSignal.timeout(8000), headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36" } });
     res.setHeader("Access-Control-Allow-Origin", "*");
+    if (!r.ok) { res.statusCode = r.status; return res.end("upstream " + r.status); }
     const ct = r.headers.get("content-type") || "";
     if (/mpegurl/i.test(ct) || /\.m3u8?(\?|$)/i.test(u)) {
       const t = await r.text();
@@ -18,8 +19,7 @@ module.exports = async (req, res) => {
       res.setHeader("Content-Type", "application/vnd.apple.mpegurl");
       return res.end(out);
     }
-    res.statusCode = r.status;
     res.setHeader("Content-Type", ct || "application/octet-stream");
     res.end(Buffer.from(await r.arrayBuffer()));
-  } catch (e) { res.statusCode = 502; res.end("fail"); }
+  } catch (e) { res.statusCode = 504; res.end("timeout"); }
 };

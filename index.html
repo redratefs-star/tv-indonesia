@@ -32,14 +32,15 @@ video{width:100%;height:100%;background:#000}
 #sh{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
 #sh>div{background:var(--card);width:100%;max-width:720px;border-radius:18px 18px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));max-height:80%;overflow-y:auto}
 #sh h3{margin:0 0 10px;font-size:16px}
-#sh button,#sh textarea,#sh input{width:100%;padding:12px;margin-bottom:8px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:15px;text-align:left}
+#sub{position:absolute;left:8px;right:8px;bottom:44px;text-align:center;color:#fff;font-size:16px;font-weight:600;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none}
+#sh select,#sh button,#sh textarea,#sh input{width:100%;padding:12px;margin-bottom:8px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:15px;text-align:left}
 #sh textarea{min-height:90px;text-align:left}
 #sh .pr{background:var(--ac);border-color:var(--ac);color:#fff;text-align:center}
 </style>
 </head>
 <body>
 <div id="app">
-<div id="pl"><video id="v" controls playsinline autoplay></video><div id="msg">Pilih channel untuk mulai nonton 📺</div></div>
+<div id="pl"><video id="v" controls playsinline autoplay></video><div id="sub"></div><div id="msg">Pilih channel untuk mulai nonton 📺</div></div>
 <div id="now">TV Indonesia</div>
 <div id="chips"></div>
 <div id="regs"></div>
@@ -89,7 +90,7 @@ function catOf(c){return ov[c.u]||auto(c)}
 function render(){
 var q=$("q").value.toLowerCase();
 $("regs").innerHTML=REGS.map(function(c){return '<button class="chip'+(c===rg?" on":"")+'" data-g="'+c+'">📍 '+c+'</button>'}).join("");
-$("chips").innerHTML=CATS.map(function(c){return '<button class="chip'+(c===cat?" on":"")+'" data-c="'+c+'">'+c+'</button>'}).join("")+'<button class="chip" data-c="__set">⚙️ Playlist</button>';
+$("chips").innerHTML=CATS.map(function(c){return '<button class="chip'+(c===cat?" on":"")+'" data-c="'+c+'">'+c+'</button>'}).join("")+'<button class="chip'+(trOn?" on":"")+'" data-c="__tr">🌐 Terjemah</button><button class="chip" data-c="__set">⚙️ Playlist</button>';
 ids=[];
 ch.forEach(function(c,i){
 if(q&&(c.n+c.g).toLowerCase().indexOf(q)<0)return;
@@ -99,6 +100,27 @@ else if(cat!=="Semua"&&catOf(c)!==cat)return;
 ids.push(i)});
 $("list").innerHTML=ids.length?ids.map(function(i){var c=ch[i];
 return '<div class="it'+(i===cur?" on":"")+'" data-i="'+i+'"><div class="lg">'+(c.l?'<img src="'+esc(c.l)+'" onerror="this.remove()">':"")+esc(c.n.charAt(0).toUpperCase())+'</div><div class="nm"><b>'+esc(c.n)+'</b><span>'+catOf(c)+' · '+regOf(c)+'</span></div><button class="ib" data-f="'+i+'">'+(fav[c.u]?"⭐":"☆")+'</button><button class="ib" data-m="'+i+'">⋯</button></div>'}).join(""):'<div class="empty">'+(ch.length?"Tidak ada channel di kategori ini.":"Belum ada channel. Tap ⚙️ Playlist untuk memuat.")+'</div>'}
+function why(d){var c=d.response&&d.response.code,t=d.details||"",M={manifestParsingError:"isinya bukan playlist video (kemungkinan halaman blokir atau link salah)",levelEmptyError:"playlist siaran kosong",fragParsingError:"format video tidak didukung HP ini",bufferAddCodecError:"format video tidak didukung HP ini",bufferIncompatibleCodecsError:"format video tidak didukung HP ini",manifestIncompatibleCodecsError:"format video tidak didukung HP ini",keyLoadError:"siaran terenkripsi (DRM)"};
+if(M[t])return M[t];if(c===403)return "kode 403: ditolak server siaran, kemungkinan diblokir wilayah";if(c===404)return "kode 404: siaran sudah tidak ada";if(c===401)return "kode 401: ditolak server sendiri";if(c===502||c===504)return "kode "+c+": server tidak bisa menjangkau siaran";if(c===200)return "kode 200 tapi isinya tidak bisa diputar ("+t+")";return c?"kode "+c:(t||"error")}
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,trOn=false,subT,trCfg=ld("tv_tr",{l:"zh-CN",s:true}),LP={"zh-CN":"zh-CN","en-US":"en","ko-KR":"ko","ja-JP":"ja"},LN={"zh-CN":"Mandarin","en-US":"Inggris","ko-KR":"Korea","ja-JP":"Jepang"};
+function trPanel(){
+sheet('<h3>Terjemah suara ke Indonesia</h3><p style="font-size:13px;color:var(--mut);margin:0 0 10px">Mikrofon HP mendengar suara dari speaker, jadi pakai speaker (bukan headset) dan hindari tempat berisik.</p><select id="tl">'+Object.keys(LP).map(function(k){return '<option value="'+k+'"'+(k===trCfg.l?" selected":"")+'>Bahasa siaran: '+LN[k]+'</option>'}).join("")+'</select><label style="display:block;margin:6px 0 10px"><input id="ts" type="checkbox"'+(trCfg.s?" checked":"")+' style="width:auto;margin-right:8px">Bacakan terjemahan (suara)</label><button class="pr" data-t="'+(trOn?"off":"on")+'">'+(trOn?"Matikan terjemah":"Nyalakan terjemah")+'</button>');
+$("shc").onclick=function(e){var t=e.target.getAttribute("data-t");if(!t)return;
+trCfg={l:$("tl").value,s:$("ts").checked};sv("tv_tr",trCfg);closeSheet();
+if(t==="on")trStart();else trStop();render()}}
+function trStart(){
+if(!SR){$("sub").textContent="Browser ini tidak mendukung pengenal suara. Pakai Chrome.";return}
+trStop();trOn=true;rec=new SR();rec.lang=trCfg.l;rec.continuous=true;rec.interimResults=false;
+rec.onresult=function(e){for(var i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)tr(e.results[i][0].transcript)};
+rec.onerror=function(e){if(e.error==="not-allowed"||e.error==="service-not-allowed"){trOn=false;$("sub").textContent="Izin mikrofon ditolak.";render()}};
+rec.onend=function(){if(trOn)try{rec.start()}catch(x){}};
+try{rec.start();$("sub").textContent="🌐 Mendengarkan…"}catch(x){}}
+function trStop(){trOn=false;if(rec){try{rec.abort()}catch(x){}rec=null}$("sub").textContent="";$("v").volume=1;if(window.speechSynthesis)speechSynthesis.cancel()}
+function tr(t){
+fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(t)+"&langpair="+LP[trCfg.l]+"|id").then(function(r){return r.json()}).then(function(j){
+var o=j&&j.responseData&&j.responseData.translatedText;if(!o)return;
+$("sub").textContent=o;clearTimeout(subT);subT=setTimeout(function(){$("sub").textContent=""},6000);
+if(trCfg.s&&window.speechSynthesis){var u=new SpeechSynthesisUtterance(o);u.lang="id-ID";$("v").volume=.2;u.onend=function(){$("v").volume=1};speechSynthesis.speak(u)}}).catch(function(){$("sub").textContent="Gagal menerjemahkan (cek internet)."})}
 function play(i){
 cur=i;var c=ch[i],v=$("v"),tried=false;$("now").textContent=c.n;$("msg").style.display="flex";$("msg").textContent="Memuat "+c.n+"…";
 function err(why){$("msg").style.display="flex";$("msg").textContent="Siaran tidak bisa diputar ("+why+"). Coba channel lain."}
@@ -108,7 +130,7 @@ if(hls){hls.destroy();hls=null}
 if(window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(u);hls.attachMedia(v);
 hls.on(Hls.Events.ERROR,function(e,d){if(!d.fatal)return;
 if(!tried&&PX){tried=true;$("msg").textContent="Mencoba jalur lewat server…";go(PX+encodeURIComponent(c.u))}
-else err(d.response&&d.response.code?"kode "+d.response.code:(d.details||"error"))});
+else err(why(d))});
 v.play().catch(function(){})}
 else{v.src=u;v.onerror=function(){if(!tried&&PX){tried=true;go(PX+encodeURIComponent(c.u))}else err("format tidak didukung")};v.play().catch(function(){})}}
 go(c.u);render()}
@@ -116,7 +138,7 @@ function sheet(h){$("shc").innerHTML=h;$("sh").style.display="flex"}
 function closeSheet(){$("sh").style.display="none"}
 $("sh").addEventListener("click",function(e){if(e.target===$("sh"))closeSheet()});
 $("chips").addEventListener("click",function(e){var c=e.target.getAttribute("data-c");if(!c)return;
-if(c==="__set")return settings();cat=c;render()});
+if(c==="__set")return settings();if(c==="__tr")return trPanel();cat=c;render()});
 $("regs").addEventListener("click",function(e){var g=e.target.getAttribute("data-g");if(!g)return;rg=g;render()});
 $("q").addEventListener("input",render);
 $("list").addEventListener("click",function(e){var t=e.target,f=t.getAttribute("data-f"),m=t.getAttribute("data-m");
