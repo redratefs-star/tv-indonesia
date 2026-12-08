@@ -157,11 +157,11 @@ closeSheet();render()}}
 setInterval(function(){var c=$("slc");if(slEnd&&c)c.textContent="⏰ Timer "+Math.ceil((slEnd-Date.now())/60000)+"m"},30000);
 function check(c){return new Promise(function(res){
 var u=PX?PX+encodeURIComponent(c.u):c.u,ac=new AbortController(),t=setTimeout(function(){ac.abort()},7000);
-fetch(u,{signal:ac.signal}).then(function(r){if(!r.ok){res(0);return}return r.text().then(function(x){res(/#EXTM3U|#EXT-X/.test(x)?1:0)})}).catch(function(){res(PX?0:undefined)}).then(function(){clearTimeout(t)})})}
+fetch(u,{signal:ac.signal}).then(function(r){if(!r.ok){res(r.status===503||r.status===429||r.status===504?undefined:0);return}return r.text().then(function(x){res(/#EXTM3U|#EXT-X/.test(x)?1:0)})}).catch(function(){res(PX?0:undefined)}).then(function(){clearTimeout(t)})})}
 function checkAll(){if(chk)return;var q=ids.slice(),total=q.length,done=0;if(!total)return;chk=true;
 function nxt(){if(!q.length)return;var i=q.shift(),c=ch[i];check(c).then(function(v){if(v!==undefined)alive[c.u]=v;done++;$("now").textContent="Cek channel "+done+"/"+total;
 if(done===total){chk=false;sv("tv_alive",alive);$("now").textContent="Selesai cek "+total+" channel (🟢 hidup, 🔴 mati)";render()}else nxt()})}
-for(var k=0;k<5;k++)nxt()}
+for(var k=0;k<3;k++)nxt()}
 var CC={id:"Indonesia",cn:"Tiongkok",tw:"Taiwan",hk:"Hong Kong",kr:"Korea",jp:"Jepang",th:"Thailand",my:"Malaysia",sg:"Singapura",in:"India",us:"Amerika",gb:"Inggris"},
 CCL={cn:"zh-CN",tw:"zh-CN",hk:"zh-CN",kr:"ko-KR",jp:"ja-JP",th:"th-TH",in:"hi-IN",us:"en-US",gb:"en-US",my:"en-US",sg:"en-US"},
 ccs=ld("tv_cc",["id"]),qp=String(ld("tv_q","auto"));
@@ -185,14 +185,15 @@ sheet('<h3>Kualitas video</h3><button data-q="auto">Otomatis'+(qp==="auto"?" ✓
 $("shc").onclick=function(e){var q=e.target.getAttribute("data-q");if(!q)return;var old=qp;qp=q;sv("tv_q",q);closeSheet();
 if((old==="low")!==(q==="low")&&cur>=0)play(cur,true);else applyQ();render()}}
 function play(i,quiet){
-cur=i;var c=ch[i],v=$("v"),tried=false;hist(c.u,c.n);
+cur=i;var c=ch[i],v=$("v"),tried=false,tries=0;hist(c.u,c.n);
 if(CCL[c.cc]){trCfg.l=CCL[c.cc];sv("tv_tr",trCfg);if(trOn||(!quiet&&trCfg.a!==false))trStart()}$("now").textContent=c.n;$("msg").style.display="flex";$("msg").textContent="Memuat "+c.n+"…";
 function err(why){$("msg").style.display="flex";$("msg").textContent="Siaran tidak bisa diputar ("+why+"). Coba channel lain."}
 v.onplaying=function(){$("msg").style.display="none"};
 function go(u){
 if(hls){hls.destroy();hls=null}
-if(window.Hls&&Hls.isSupported()){hls=new Hls(qp==="low"?{maxBufferLength:60,maxMaxBufferLength:120,abrEwmaDefaultEstimate:300000,fragLoadingMaxRetry:6,levelLoadingMaxRetry:6,manifestLoadingMaxRetry:4,startLevel:0}:{});hls.on(Hls.Events.MANIFEST_PARSED,applyQ);hls.loadSource(u);hls.attachMedia(v);
+if(window.Hls&&Hls.isSupported()){hls=new Hls(qp==="low"?{maxBufferLength:60,maxMaxBufferLength:120,abrEwmaDefaultEstimate:300000,fragLoadingMaxRetry:6,levelLoadingMaxRetry:6,manifestLoadingMaxRetry:4,startLevel:0}:{fragLoadingMaxRetry:4,manifestLoadingMaxRetry:3,levelLoadingMaxRetry:3});hls.on(Hls.Events.MANIFEST_PARSED,applyQ);hls.loadSource(u);hls.attachMedia(v);
 hls.on(Hls.Events.ERROR,function(e,d){if(!d.fatal)return;
+var cd=d.response&&d.response.code;if((cd===502||cd===503||cd===504||cd===429)&&tries<2){tries++;$("msg").style.display="flex";$("msg").textContent="Server siaran sibuk, mencoba lagi ("+tries+"/2)…";setTimeout(function(){go(u)},2500);return}
 if(!tried&&PX){tried=true;$("msg").textContent="Mencoba jalur lewat server…";go(PX+encodeURIComponent(c.u))}
 else err(why(d))});
 v.play().catch(function(){$("msg").style.display="flex";$("msg").textContent="Tap ▶ di video untuk memutar"})}
