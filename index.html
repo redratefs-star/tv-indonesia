@@ -61,14 +61,14 @@ var CATS=["Semua","⭐ Favorit","Esport","Kartun","Sinetron","Drama China","Beri
 var RULES=[
 ["Esport",/esport|e-sport|gaming|\bgame\b|mpl|mlbb|dota|valorant|free ?fire/i],
 ["Kartun",/kartun|cartoon|kids|anak|nick|disney|boomerang|animation|animax|cartoonito|spacetoon|baby|bobo|upin|toon/i],
-["Drama China",/china|chinese|cina|c-?drama|cctv|hunan|iqiyi|mandarin|cgtn|wetv|tencent|youku/i],
+["Drama China",/china|chinese|cina|c-?drama|cctv|hunan|iqiyi|mandarin|cgtn|wetv|tencent|youku|tvb|剧|影视|卫视|电视/i],
 ["Sinetron",/sinetron|rcti|sctv|indosiar|mnc ?tv|antv|gtv|trans ?tv|rtv|moji|drama|soap/i],
 ["Berita",/news|berita|tv ?one|metro|kompas|cnn|cnbc|bbc|inews|jak ?tv|tvri|antara|al ?jazeera/i],
 ["Olahraga",/sport|bola|soccer|football|bein|spotv|champions|liga/i],
 ["Film",/film|movie|bioskop|cinema|hbo|axn|flik|cine/i],
 ["Musik",/music|musik|mtv|dangdut|lagu|radio|karaoke/i]];
 var ch=[],fav={},ov={},cat="Semua",cur=-1,hls=null,ids=[];
-var REGS=["Semua Wilayah","Nasional","Sumatera","Jawa","Bali & Nusa Tenggara","Kalimantan","Sulawesi","Maluku & Papua"];
+var REGS=["Semua Wilayah","Nasional","Sumatera","Jawa","Bali & Nusa Tenggara","Kalimantan","Sulawesi","Maluku & Papua","Luar Negeri"];
 var RR=[
 ["Sumatera",/sumatera|sumatra|aceh|medan|padang|palembang|riau|pekanbaru|batam|lampung|jambi|bengkulu|bangka|belitung|sriwijaya|deli|minang/i],
 ["Bali & Nusa Tenggara",/bali|lombok|ntb|ntt|nusa tenggara|kupang|mataram|dewata|flores|dewata/i],
@@ -77,7 +77,7 @@ var RR=[
 ["Maluku & Papua",/maluku|ambon|ternate|papua|jayapura|merauke|sorong|manokwari|halmahera/i],
 ["Jawa",/jawa|jakarta|jak ?tv|bandung|banten|jogja|yogya|solo|semarang|surabaya|malang|cirebon|bogor|bekasi|tangerang|madura|jtv|tegal|kediri|jember|batu|tvri jabar|banyumas|kudus|pati/i]];
 var ovr=ld("tv_rg",{}),rg="Semua Wilayah";
-function regOf(c){if(ovr[c.u])return ovr[c.u];var t=c.n+" "+c.g;for(var i=0;i<RR.length;i++)if(RR[i][1].test(t))return RR[i][0];return "Nasional"}
+function regOf(c){if(ovr[c.u])return ovr[c.u];if(c.cc&&c.cc!=="id")return "Luar Negeri";var t=c.n+" "+c.g;for(var i=0;i<RR.length;i++)if(RR[i][1].test(t))return RR[i][0];return "Nasional"}
 function ld(k,d){try{var s=localStorage.getItem(k);return s?JSON.parse(s):d}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 fav=ld("tv_fav",{});ov=ld("tv_ov",{});
@@ -95,7 +95,7 @@ function catOf(c){return ov[c.u]||auto(c)}
 function render(){
 var q=$("q").value.toLowerCase();
 $("regs").innerHTML=REGS.map(function(c){return '<button class="chip'+(c===rg?" on":"")+'" data-g="'+c+'">📍 '+c+'</button>'}).join("");
-$("chips").innerHTML=CATS.map(function(c){return '<button class="chip'+(c===cat?" on":"")+'" data-c="'+c+'">'+c+'</button>'}).join("")+'<button class="chip'+(trOn?" on":"")+'" data-c="__tr">🌐 Terjemah</button><button class="chip" data-c="__chk">🩺 Cek channel</button><button class="chip'+(hd?" on":"")+'" data-c="__hd">🙈 Sembunyikan mati</button><button class="chip" data-c="__hist">🕘 Riwayat</button><button class="chip'+(slEnd?" on":"")+'" id="slc" data-c="__sl">⏰ Timer'+(slEnd?" "+Math.ceil((slEnd-Date.now())/60000)+"m":"")+'</button><button class="chip" data-c="__set">⚙️ Playlist</button>';
+$("chips").innerHTML=CATS.map(function(c){return '<button class="chip'+(c===cat?" on":"")+'" data-c="'+c+'">'+c+'</button>'}).join("")+'<button class="chip'+(trOn?" on":"")+'" data-c="__tr">🌐 Terjemah</button><button class="chip'+(qp!=="auto"?" on":"")+'" data-c="__q">📶 Kualitas'+(qp==="auto"?"":" "+(qp==="low"?"hemat":qp+"p"))+'</button><button class="chip" data-c="__cc">🌏 Negara</button><button class="chip" data-c="__chk">🩺 Cek channel</button><button class="chip'+(hd?" on":"")+'" data-c="__hd">🙈 Sembunyikan mati</button><button class="chip" data-c="__hist">🕘 Riwayat</button><button class="chip'+(slEnd?" on":"")+'" id="slc" data-c="__sl">⏰ Timer'+(slEnd?" "+Math.ceil((slEnd-Date.now())/60000)+"m":"")+'</button><button class="chip" data-c="__set">⚙️ Playlist</button>';
 ids=[];
 ch.forEach(function(c,i){
 if(q&&(c.n+c.g).toLowerCase().indexOf(q)<0)return;
@@ -105,17 +105,17 @@ if(cat==="⭐ Favorit"){if(!fav[c.u])return}
 else if(cat!=="Semua"&&catOf(c)!==cat)return;
 ids.push(i)});
 $("list").innerHTML=ids.length?ids.map(function(i){var c=ch[i];
-return '<div class="it'+(i===cur?" on":"")+'" data-i="'+i+'"><div class="lg">'+(c.l?'<img src="'+esc(c.l)+'" onerror="this.remove()">':"")+esc(c.n.charAt(0).toUpperCase())+'</div><div class="nm"><b>'+(alive[c.u]===1?"🟢 ":alive[c.u]===0?"🔴 ":"")+esc(c.n)+'</b><span>'+catOf(c)+' · '+regOf(c)+'</span></div><button class="ib" data-f="'+i+'">'+(fav[c.u]?"⭐":"☆")+'</button><button class="ib" data-m="'+i+'">⋯</button></div>'}).join(""):'<div class="empty">'+(ch.length?"Tidak ada channel di kategori ini.":"Belum ada channel. Tap ⚙️ Playlist untuk memuat.")+'</div>'}
+return '<div class="it'+(i===cur?" on":"")+'" data-i="'+i+'"><div class="lg">'+(c.l?'<img src="'+esc(c.l)+'" onerror="this.remove()">':"")+esc(c.n.charAt(0).toUpperCase())+'</div><div class="nm"><b>'+(alive[c.u]===1?"🟢 ":alive[c.u]===0?"🔴 ":"")+esc(c.n)+'</b><span>'+catOf(c)+' · '+regOf(c)+(c.cc&&c.cc!=="id"&&CC[c.cc]?" ("+CC[c.cc]+")":"")+'</span></div><button class="ib" data-f="'+i+'">'+(fav[c.u]?"⭐":"☆")+'</button><button class="ib" data-m="'+i+'">⋯</button></div>'}).join(""):'<div class="empty">'+(ch.length?"Tidak ada channel di kategori ini.":"Belum ada channel. Tap ⚙️ Playlist untuk memuat.")+'</div>'}
 function why(d){var c=d.response&&d.response.code,t=d.details||"",M={manifestParsingError:"isinya bukan playlist video (kemungkinan halaman blokir atau link salah)",levelEmptyError:"playlist siaran kosong",fragParsingError:"format video tidak didukung HP ini",bufferAddCodecError:"format video tidak didukung HP ini",bufferIncompatibleCodecsError:"format video tidak didukung HP ini",manifestIncompatibleCodecsError:"format video tidak didukung HP ini",keyLoadError:"siaran terenkripsi (DRM)"};
 if(M[t])return M[t];if(c===403)return "kode 403: ditolak server siaran, kemungkinan diblokir wilayah";if(c===404)return "kode 404: siaran sudah tidak ada";if(c===401)return "kode 401: ditolak server sendiri";if(c===502||c===504)return "kode "+c+": server tidak bisa menjangkau siaran";if(c===200)return "kode 200 tapi isinya tidak bisa diputar ("+t+")";return c?"kode "+c:(t||"error")}
 var resumed=false,alive=ld("tv_alive",{}),hd=ld("tv_hd",false),chk=false,slT=null,slEnd=0;
-var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,trOn=false,subT,trCfg=ld("tv_tr",{l:"zh-CN",s:true,o:true}),
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,trOn=false,subT,trCfg=ld("tv_tr",{l:"zh-CN",s:true,o:true,a:true}),
 LN={"zh-CN":["Mandarin","zh-CN"],"en-US":["Inggris","en"],"ko-KR":["Korea","ko"],"ja-JP":["Jepang","ja"],"th-TH":["Thailand","th"],"hi-IN":["Hindi","hi"],"ar-SA":["Arab","ar"],"es-ES":["Spanyol","es"],"fr-FR":["Prancis","fr"],"ru-RU":["Rusia","ru"],"id-ID":["Indonesia (teks saja)","id"]};
 function showSub(o,t){var h="";if(o&&trCfg.o!==false)h+='<small>'+esc(o)+'</small>';if(t)h+=esc(t);$("sub").innerHTML=h;clearTimeout(subT);subT=setTimeout(function(){$("sub").innerHTML=""},7000)}
 function trPanel(){
-sheet('<h3>Teks suara dan terjemahan Indonesia</h3><p style="font-size:13px;color:var(--mut);margin:0 0 10px">Mikrofon HP mendengar suara dari speaker, jadi pakai speaker (bukan headset) dan hindari tempat berisik. Pilih bahasa yang diucapkan di siaran.</p><select id="tl">'+Object.keys(LN).map(function(k){return '<option value="'+k+'"'+(k===trCfg.l?" selected":"")+'>Bahasa siaran: '+LN[k][0]+'</option>'}).join("")+'</select><label style="display:block;margin:6px 0"><input id="to" type="checkbox"'+(trCfg.o!==false?" checked":"")+' style="width:auto;margin-right:8px">Tampilkan teks asli</label><label style="display:block;margin:6px 0 10px"><input id="ts" type="checkbox"'+(trCfg.s?" checked":"")+' style="width:auto;margin-right:8px">Bacakan terjemahan (suara)</label><button class="pr" data-t="'+(trOn?"off":"on")+'">'+(trOn?"Matikan":"Nyalakan")+'</button>');
+sheet('<h3>Teks suara dan terjemahan Indonesia</h3><p style="font-size:13px;color:var(--mut);margin:0 0 10px">Mikrofon HP mendengar suara dari speaker, jadi pakai speaker (bukan headset) dan hindari tempat berisik. Pilih bahasa yang diucapkan di siaran.</p><select id="tl">'+Object.keys(LN).map(function(k){return '<option value="'+k+'"'+(k===trCfg.l?" selected":"")+'>Bahasa siaran: '+LN[k][0]+'</option>'}).join("")+'</select><label style="display:block;margin:6px 0"><input id="to" type="checkbox"'+(trCfg.o!==false?" checked":"")+' style="width:auto;margin-right:8px">Tampilkan teks asli</label><label style="display:block;margin:6px 0"><input id="ta" type="checkbox"'+(trCfg.a!==false?" checked":"")+' style="width:auto;margin-right:8px">Otomatis nyalakan untuk siaran luar negeri</label><label style="display:block;margin:6px 0 10px"><input id="ts" type="checkbox"'+(trCfg.s?" checked":"")+' style="width:auto;margin-right:8px">Bacakan terjemahan (suara)</label><button class="pr" data-t="'+(trOn?"off":"on")+'">'+(trOn?"Matikan":"Nyalakan")+'</button>');
 $("shc").onclick=function(e){var t=e.target.getAttribute("data-t");if(!t)return;
-trCfg={l:$("tl").value,s:$("ts").checked,o:$("to").checked};sv("tv_tr",trCfg);closeSheet();
+trCfg={l:$("tl").value,s:$("ts").checked,o:$("to").checked,a:$("ta").checked};sv("tv_tr",trCfg);closeSheet();
 if(t==="on")trStart();else trStop();render()}}
 function trStart(){
 if(!SR){$("sub").textContent="Browser ini tidak mendukung pengenal suara. Pakai Chrome.";return}
@@ -162,13 +162,36 @@ function checkAll(){if(chk)return;var q=ids.slice(),total=q.length,done=0;if(!to
 function nxt(){if(!q.length)return;var i=q.shift(),c=ch[i];check(c).then(function(v){if(v!==undefined)alive[c.u]=v;done++;$("now").textContent="Cek channel "+done+"/"+total;
 if(done===total){chk=false;sv("tv_alive",alive);$("now").textContent="Selesai cek "+total+" channel (🟢 hidup, 🔴 mati)";render()}else nxt()})}
 for(var k=0;k<5;k++)nxt()}
-function play(i){
-cur=i;var c=ch[i],v=$("v"),tried=false;hist(c.u,c.n);$("now").textContent=c.n;$("msg").style.display="flex";$("msg").textContent="Memuat "+c.n+"…";
+var CC={id:"Indonesia",cn:"Tiongkok",tw:"Taiwan",hk:"Hong Kong",kr:"Korea",jp:"Jepang",th:"Thailand",my:"Malaysia",sg:"Singapura",in:"India",us:"Amerika",gb:"Inggris"},
+CCL={cn:"zh-CN",tw:"zh-CN",hk:"zh-CN",kr:"ko-KR",jp:"ja-JP",th:"th-TH",in:"hi-IN",us:"en-US",gb:"en-US",my:"en-US",sg:"en-US"},
+ccs=ld("tv_cc",["id"]),qp=String(ld("tv_q","auto"));
+function resume(a){if(resumed)return;resumed=true;var l=ld("tv_last","");for(var i=0;i<a.length;i++)if(a[i].u===l){play(i,true);break}}
+function loadCC(force){$("now").textContent="Memuat playlist…";var res={},left=ccs.length;
+ccs.forEach(function(cc){var cached=null;if(!force)try{cached=localStorage.getItem("tv_pl_"+cc)}catch(e){}
+var p=cached?Promise.resolve(cached):fetch("https://iptv-org.github.io/iptv/countries/"+cc+".m3u").then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){try{localStorage.setItem("tv_pl_"+cc,t)}catch(e){}return t});
+p.then(function(t){res[cc]=parse(t).map(function(c){c.cc=cc;return c})}).catch(function(){res[cc]=[]}).then(function(){if(--left===0)ccDone(res)})})}
+function ccDone(res){var seen={},a=[];ccs.forEach(function(cc){(res[cc]||[]).forEach(function(c){if(!seen[c.u]){seen[c.u]=1;a.push(c)}})});
+if(!a.length){$("now").textContent="Gagal memuat playlist. Cek internet, atau tempel M3U lewat ⚙️ Playlist.";return}
+$("now").textContent=a.length+" channel dimuat ("+ccs.map(function(k){return CC[k]}).join(", ")+")";setList(a);resume(a)}
+function ccPanel(){sheet('<h3>Negara siaran</h3><p style="font-size:13px;color:var(--mut);margin:0 0 10px">Centang negara yang mau dimuat. Siaran luar negeri bisa diterjemahkan ke Indonesia lewat 🌐 Terjemah.</p>'+Object.keys(CC).map(function(k){return '<label style="display:block;margin:6px 0"><input type="checkbox" data-cc="'+k+'"'+(ccs.indexOf(k)>=0?" checked":"")+' style="width:auto;margin-right:8px">'+CC[k]+'</label>'}).join("")+'<button class="pr" data-go="1">Muat channel</button>');
+$("shc").onclick=function(e){if(!e.target.getAttribute("data-go"))return;var n=[];[].forEach.call($("shc").querySelectorAll("input[data-cc]"),function(i){if(i.checked)n.push(i.getAttribute("data-cc"))});if(!n.length)n=["id"];ccs=n;sv("tv_cc",ccs);sv("tv_mode","cc");closeSheet();loadCC(false)}}
+function lowIdx(L){var b=0;for(var i=1;i<L.length;i++)if((L[i].bitrate||0)<(L[b].bitrate||0))b=i;return b}
+function applyQ(){if(!hls)return;var L=hls.levels||[];if(!L.length)return;
+if(qp==="auto"){hls.currentLevel=-1;return}
+if(qp==="low"){hls.currentLevel=lowIdx(L);return}
+var h=+qp,best=-1,bd=1e9;L.forEach(function(l,i){var d=Math.abs((l.height||0)-h);if(d<bd){bd=d;best=i}});if(best>=0)hls.currentLevel=best}
+function qPanel(){var L=hls&&hls.levels?hls.levels:[],hs=[];L.forEach(function(l){if(l.height&&hs.indexOf(l.height)<0)hs.push(l.height)});hs.sort(function(a,b){return b-a});
+sheet('<h3>Kualitas video</h3><button data-q="auto">Otomatis'+(qp==="auto"?" ✓":"")+'</button>'+hs.map(function(h){return '<button data-q="'+h+'">'+h+'p'+(qp===String(h)?" ✓":"")+'</button>'}).join("")+'<button data-q="low">Hemat data / WiFi lemah'+(qp==="low"?" ✓":"")+'</button>'+(hs.length?'':'<p style="font-size:13px;color:var(--mut)">Pilihan resolusi (HD, 720p, dst.) muncul setelah siaran diputar, kalau siarannya menyediakan beberapa kualitas.</p>'));
+$("shc").onclick=function(e){var q=e.target.getAttribute("data-q");if(!q)return;var old=qp;qp=q;sv("tv_q",q);closeSheet();
+if((old==="low")!==(q==="low")&&cur>=0)play(cur,true);else applyQ();render()}}
+function play(i,quiet){
+cur=i;var c=ch[i],v=$("v"),tried=false;hist(c.u,c.n);
+if(CCL[c.cc]){trCfg.l=CCL[c.cc];sv("tv_tr",trCfg);if(trOn||(!quiet&&trCfg.a!==false))trStart()}$("now").textContent=c.n;$("msg").style.display="flex";$("msg").textContent="Memuat "+c.n+"…";
 function err(why){$("msg").style.display="flex";$("msg").textContent="Siaran tidak bisa diputar ("+why+"). Coba channel lain."}
 v.onplaying=function(){$("msg").style.display="none"};
 function go(u){
 if(hls){hls.destroy();hls=null}
-if(window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(u);hls.attachMedia(v);
+if(window.Hls&&Hls.isSupported()){hls=new Hls(qp==="low"?{maxBufferLength:60,maxMaxBufferLength:120,abrEwmaDefaultEstimate:300000,fragLoadingMaxRetry:6,levelLoadingMaxRetry:6,manifestLoadingMaxRetry:4,startLevel:0}:{});hls.on(Hls.Events.MANIFEST_PARSED,applyQ);hls.loadSource(u);hls.attachMedia(v);
 hls.on(Hls.Events.ERROR,function(e,d){if(!d.fatal)return;
 if(!tried&&PX){tried=true;$("msg").textContent="Mencoba jalur lewat server…";go(PX+encodeURIComponent(c.u))}
 else err(why(d))});
@@ -179,7 +202,7 @@ function sheet(h){$("shc").innerHTML=h;$("sh").style.display="flex"}
 function closeSheet(){$("sh").style.display="none"}
 $("sh").addEventListener("click",function(e){if(e.target===$("sh"))closeSheet()});
 $("chips").addEventListener("click",function(e){var c=e.target.getAttribute("data-c");if(!c)return;
-if(c==="__set")return settings();if(c==="__tr")return trPanel();if(c==="__chk")return checkAll();if(c==="__hd"){hd=!hd;sv("tv_hd",hd);return render()}if(c==="__hist")return histPanel();if(c==="__sl")return sleepPanel();cat=c;render()});
+if(c==="__set")return settings();if(c==="__tr")return trPanel();if(c==="__chk")return checkAll();if(c==="__q")return qPanel();if(c==="__cc")return ccPanel();if(c==="__hd"){hd=!hd;sv("tv_hd",hd);return render()}if(c==="__hist")return histPanel();if(c==="__sl")return sleepPanel();cat=c;render()});
 $("regs").addEventListener("click",function(e){var g=e.target.getAttribute("data-g");if(!g)return;rg=g;render()});
 $("q").addEventListener("input",render);
 $("list").addEventListener("click",function(e){var t=e.target,f=t.getAttribute("data-f"),m=t.getAttribute("data-m");
@@ -193,20 +216,20 @@ if(g){if(g==="__auto")delete ovr[c.u];else ovr[c.u]=g;sv("tv_rg",ovr);closeSheet
 if(!k)return;
 if(k==="__auto")delete ov[c.u];else ov[c.u]=k;sv("tv_ov",ov);closeSheet();render()}}
 function settings(){
-sheet('<h3>Playlist channel</h3><input id="pu" value="'+esc(ld("tv_url",DEF))+'" placeholder="URL playlist M3U"><button class="pr" data-a="url">Muat dari URL</button><textarea id="pt" placeholder="Atau tempel isi M3U di sini"></textarea><button data-a="txt">Muat dari teks</button><button data-a="def">Pakai playlist bawaan (iptv-org Indonesia)</button>');
+sheet('<h3>Playlist channel</h3><input id="pu" value="'+esc(ld("tv_url",DEF))+'" placeholder="URL playlist M3U"><button class="pr" data-a="url">Muat dari URL</button><textarea id="pt" placeholder="Atau tempel isi M3U di sini"></textarea><button data-a="txt">Muat dari teks</button><button data-a="def">Muat ulang daftar negara (bawaan)</button>');
 $("shc").onclick=function(e){var a=e.target.getAttribute("data-a");if(!a)return;
-if(a==="txt"){var t=$("pt").value;if(t.trim()){load(t,true)}closeSheet()}
-else{var u=a==="def"?DEF:$("pu").value.trim();sv("tv_url",u);closeSheet();fetchList(u)}}}
+if(a==="txt"){var t=$("pt").value;if(t.trim()){sv("tv_mode","custom");load(t,true)}closeSheet()}
+else if(a==="def"){sv("tv_mode","cc");closeSheet();loadCC(true)}
+else{var u=$("pu").value.trim();sv("tv_url",u);sv("tv_mode","custom");closeSheet();fetchList(u)}}}
 function load(t,keep){var a=parse(t);if(!a.length){$("now").textContent="Playlist kosong atau formatnya salah";return}
 if(keep)try{localStorage.setItem("tv_txt",t)}catch(e){}
-$("now").textContent=a.length+" channel dimuat";setList(a);
-if(!resumed){resumed=true;var l=ld("tv_last","");for(var i=0;i<a.length;i++)if(a[i].u===l){play(i);break}}}
+$("now").textContent=a.length+" channel dimuat";setList(a);resume(a)}
 function fetchList(u){$("now").textContent="Mengambil playlist…";
 fetch(u).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){load(t,true)}).catch(function(){
 $("now").textContent="Gagal ambil playlist. Cek internet, atau tempel isi M3U lewat ⚙️ Playlist."})}
 var saved=null;try{saved=localStorage.getItem("tv_txt")}catch(e){}
 render();
-if(saved)load(saved,false);else fetchList(ld("tv_url",DEF));
+if(saved&&ld("tv_mode","cc")==="custom")load(saved,false);else loadCC(false);
 </script>
 </body>
 </html>
