@@ -32,12 +32,22 @@ video{width:100%;height:100%;background:#000}
 #sh{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
 #sh>div{background:var(--card);width:100%;max-width:720px;border-radius:18px 18px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));max-height:80%;overflow-y:auto}
 #sh h3{margin:0 0 10px;font-size:16px}
+#gl{position:absolute;left:0;right:0;top:0;bottom:56px;z-index:1;touch-action:none}
+#hud{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;padding:6px 12px;border-radius:14px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:3;white-space:nowrap}
+#sub:empty{display:none}
+#sub.bgon{background:rgba(0,0,0,.55);padding:4px 10px;border-radius:8px}
+#sub[data-pos=top]{top:44px!important;bottom:auto!important}
+#sub[data-pos=mid]{top:45%!important;bottom:auto!important}
+#tt{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#ttb{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;color:#fff}
+#ttb button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;padding:8px 14px;font-size:16px;margin-left:6px}
+#ttf{flex:1;width:100%;border:0}
 #ob{position:absolute;top:6px;right:6px;display:flex;gap:6px;z-index:2}
 #ob button{background:rgba(0,0,0,.5);color:#fff;border:0;border-radius:8px;width:36px;height:36px;font-size:18px}
 #sub small{display:block;font-size:.72em;font-weight:400;opacity:.85}
 #pl:fullscreen,#pl:-webkit-full-screen{aspect-ratio:auto;width:100%;height:100%}
-#pl:fullscreen #sub,#pl:-webkit-full-screen #sub{font-size:22px;bottom:70px}
-#sub{position:absolute;left:8px;right:8px;bottom:44px;text-align:center;color:#fff;font-size:16px;font-weight:600;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none}
+#pl:fullscreen #sub,#pl:-webkit-full-screen #sub{font-size:calc(var(--sf,16px)*1.3);bottom:70px}
+#sub{position:absolute;left:8px;right:8px;bottom:44px;text-align:center;color:#fff;font-size:var(--sf,16px);font-weight:600;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none}
 #sh select,#sh button,#sh textarea,#sh input{width:100%;padding:12px;margin-bottom:8px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:15px;text-align:left}
 #sh textarea{min-height:90px;text-align:left}
 #sh .pr{background:var(--ac);border-color:var(--ac);color:#fff;text-align:center}
@@ -45,13 +55,14 @@ video{width:100%;height:100%;background:#000}
 </head>
 <body>
 <div id="app">
-<div id="pl"><video id="v" controls controlsList="nofullscreen" playsinline autoplay></video><div id="ob"><button id="bp">🗗</button><button id="bf">⛶</button></div><div id="sub"></div><div id="msg">Pilih channel untuk mulai nonton 📺</div></div>
+<div id="pl"><video id="v" controls controlsList="nofullscreen" playsinline autoplay></video><div id="ob"><button id="bp">🗗</button><button id="bf">⛶</button></div><div id="gl"></div><div id="hud"></div><div id="sub"></div><div id="msg">Pilih channel untuk mulai nonton 📺</div></div>
 <div id="now">TV Indonesia</div>
 <div id="chips"></div>
 <div id="regs"></div>
 <input id="q" type="search" placeholder="Cari channel…">
 <div id="list"></div>
 </div>
+<div id="tt"><div id="ttb"><button id="ttx">✕ Tutup</button><span id="ttn"></span><span><button id="ttp">◀</button><button id="ttnx">▶</button></span></div><iframe id="ttf" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe></div>
 <div id="sh"><div id="shc"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
 <script>
@@ -95,7 +106,7 @@ function catOf(c){return ov[c.u]||auto(c)}
 function render(){
 var q=$("q").value.toLowerCase();
 $("regs").innerHTML=REGS.map(function(c){return '<button class="chip'+(c===rg?" on":"")+'" data-g="'+c+'">📍 '+c+'</button>'}).join("");
-$("chips").innerHTML=CATS.map(function(c){return '<button class="chip'+(c===cat?" on":"")+'" data-c="'+c+'">'+c+'</button>'}).join("")+'<button class="chip'+(trOn?" on":"")+'" data-c="__tr">🌐 Terjemah</button><button class="chip'+(qp!=="auto"?" on":"")+'" data-c="__q">📶 Kualitas'+(qp==="auto"?"":" "+(qp==="low"?"hemat":qp+"p"))+'</button><button class="chip" data-c="__cc">🌏 Negara</button><button class="chip" data-c="__chk">🩺 Cek channel</button><button class="chip'+(hd?" on":"")+'" data-c="__hd">🙈 Sembunyikan mati</button><button class="chip" data-c="__hist">🕘 Riwayat</button><button class="chip'+(slEnd?" on":"")+'" id="slc" data-c="__sl">⏰ Timer'+(slEnd?" "+Math.ceil((slEnd-Date.now())/60000)+"m":"")+'</button><button class="chip" data-c="__set">⚙️ Playlist</button>';
+$("chips").innerHTML=CATS.map(function(c){return '<button class="chip'+(c===cat?" on":"")+'" data-c="'+c+'">'+c+'</button>'}).join("")+'<button class="chip'+(trOn?" on":"")+'" data-c="__tr">🌐 Terjemah</button><button class="chip'+(qp!=="auto"?" on":"")+'" data-c="__q">📶 Kualitas'+(qp==="auto"?"":" "+(qp==="low"?"hemat":qp+"p"))+'</button><button class="chip" data-c="__cc">🌏 Negara</button><button class="chip" data-c="__chk">🩺 Cek channel</button><button class="chip'+(hd?" on":"")+'" data-c="__hd">🙈 Sembunyikan mati</button><button class="chip" data-c="__hist">🕘 Riwayat</button><button class="chip'+(slEnd?" on":"")+'" id="slc" data-c="__sl">⏰ Timer'+(slEnd?" "+Math.ceil((slEnd-Date.now())/60000)+"m":"")+'</button><button class="chip" data-c="__chat">💬 Chat</button><button class="chip" data-c="__tt">🎵 TikTok</button><button class="chip" data-c="__sub">🔤 Teks</button><button class="chip" data-c="__set">⚙️ Playlist</button>';
 ids=[];
 ch.forEach(function(c,i){
 if(q&&(c.n+c.g).toLowerCase().indexOf(q)<0)return;
@@ -184,6 +195,59 @@ function qPanel(){var L=hls&&hls.levels?hls.levels:[],hs=[];L.forEach(function(l
 sheet('<h3>Kualitas video</h3><button data-q="auto">Otomatis'+(qp==="auto"?" ✓":"")+'</button>'+hs.map(function(h){return '<button data-q="'+h+'">'+h+'p'+(qp===String(h)?" ✓":"")+'</button>'}).join("")+'<button data-q="low">Hemat data / WiFi lemah'+(qp==="low"?" ✓":"")+'</button>'+(hs.length?'':'<p style="font-size:13px;color:var(--mut)">Pilihan resolusi (HD, 720p, dst.) muncul setelah siaran diputar, kalau siarannya menyediakan beberapa kualitas.</p>'));
 $("shc").onclick=function(e){var q=e.target.getAttribute("data-q");if(!q)return;var old=qp;qp=q;sv("tv_q",q);closeSheet();
 if((old==="low")!==(q==="low")&&cur>=0)play(cur,true);else applyQ();render()}}
+var es=null,lastSend=0,subCfg=ld("tv_sub",{z:18,c:"#ffffff",p:"bottom",b:true}),bri=1,gs=null,tt=ld("tv_tt",[]),tti=-1;
+function hash(x){var h=5381;for(var i=0;i<x.length;i++)h=((h<<5)+h+x.charCodeAt(i))|0;return (h>>>0).toString(36)}
+function chatPanel(){
+if(cur<0){$("now").textContent="Pilih channel dulu untuk chat";return}
+var c=ch[cur],topic="tvidn-"+hash(c.u);
+sheet('<h3>💬 Chat: '+esc(c.n)+'</h3><div id="cm" style="height:34vh;overflow-y:auto;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:8px;font-size:14px"><div class="empty">Menyambung…</div></div><input id="cn" maxlength="16" placeholder="Nama panggilan" value="'+esc(ld("tv_nick",""))+'"><input id="ci" maxlength="200" placeholder="Tulis pesan…"><button class="pr" id="cs">Kirim</button><p style="font-size:12px;color:var(--mut);margin:4px 0 0">Chat bersifat publik: siapa saja yang membuka channel ini bisa membaca dan menulis. Jangan bagikan data pribadi.</p>');
+$("shc").onclick=null;
+var box=$("cm"),first=true;
+if(es)es.close();
+es=new EventSource("https://ntfy.sh/"+topic+"/sse?since=30m");
+es.onopen=function(){setTimeout(function(){if(first)box.innerHTML='<div class="empty">Belum ada pesan. Mulai obrolan!</div>'},1500)};
+es.onmessage=function(e){var d;try{d=JSON.parse(e.data)}catch(x){return}if(d.event!=="message")return;
+if(first){box.innerHTML="";first=false}
+var t=new Date(d.time*1000),hh=("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2),dv=document.createElement("div");
+dv.style.margin="0 0 6px";dv.innerHTML='<small style="color:var(--mut)">'+hh+'</small> '+esc(d.message);box.appendChild(dv);box.scrollTop=box.scrollHeight};
+es.onerror=function(){if(first)box.innerHTML='<div class="empty">Belum tersambung. Cek internet.</div>'};
+function send(){var n=($("cn").value.trim()||"Penonton").slice(0,16),t=$("ci").value.trim().slice(0,200);
+if(!t||Date.now()-lastSend<1500)return;lastSend=Date.now();sv("tv_nick",n);$("ci").value="";
+fetch("https://ntfy.sh/"+topic,{method:"POST",body:n+": "+t}).catch(function(){})}
+$("cs").onclick=send;$("ci").onkeydown=function(e){if(e.key==="Enter")send()}}
+function applySub(){$("pl").style.setProperty("--sf",subCfg.z+"px");var s=$("sub");s.style.color=subCfg.c;s.setAttribute("data-pos",subCfg.p);s.className=subCfg.b?"bgon":""}
+function subPanel(){
+function op(a,v){return a.map(function(x){return '<option value="'+x[0]+'"'+(String(v)===String(x[0])?" selected":"")+'>'+x[1]+'</option>'}).join("")}
+sheet('<h3>Pengaturan teks terjemah</h3><select id="sz">'+op([[14,"Ukuran: kecil"],[18,"Ukuran: sedang"],[24,"Ukuran: besar"],[30,"Ukuran: sangat besar"]],subCfg.z)+'</select><select id="sc2">'+op([["#ffffff","Warna: putih"],["#ffe14d","Warna: kuning"],["#6ff0ff","Warna: cyan"],["#8dff8d","Warna: hijau"]],subCfg.c)+'</select><select id="sp">'+op([["bottom","Posisi: bawah"],["mid","Posisi: tengah"],["top","Posisi: atas"]],subCfg.p)+'</select><label style="display:block;margin:6px 0 10px"><input id="sb" type="checkbox"'+(subCfg.b?" checked":"")+' style="width:auto;margin-right:8px">Latar gelap di belakang teks</label><button class="pr" data-s="1">Simpan</button>');
+$("shc").onclick=function(e){if(!e.target.getAttribute("data-s"))return;
+subCfg={z:+$("sz").value,c:$("sc2").value,p:$("sp").value,b:$("sb").checked};sv("tv_sub",subCfg);applySub();closeSheet();showSub("","Contoh teks terjemahan Indonesia")}}
+function hud(t){var h=$("hud");h.textContent=t;h.style.opacity=1;clearTimeout(hud.t);hud.t=setTimeout(function(){h.style.opacity=0},900)}
+var gl=$("gl");
+gl.addEventListener("pointerdown",function(e){var r=gl.getBoundingClientRect();gs={x:e.clientX,y:e.clientY,t:Date.now(),left:e.clientX-r.left<r.width/2,h:r.height,v:$("v").volume,b:bri,ax:null,id:e.pointerId};try{gl.setPointerCapture(e.pointerId)}catch(x){}});
+gl.addEventListener("pointermove",function(e){if(!gs||e.pointerId!==gs.id)return;var dx=e.clientX-gs.x,dy=e.clientY-gs.y;
+if(gs.ax===null&&Math.abs(dx)+Math.abs(dy)>14)gs.ax=Math.abs(dy)>Math.abs(dx)?"v":"h";
+if(gs.ax==="v"){var d=-dy/(gs.h*.8);
+if(gs.left){bri=Math.max(.2,Math.min(1.6,gs.b+d));$("v").style.filter="brightness("+bri+")";hud("☀️ Kecerahan "+Math.round(bri*100)+"%")}
+else{var vv=Math.max(0,Math.min(1,gs.v+d));$("v").volume=vv;hud("🔊 Volume "+Math.round(vv*100)+"%")}}});
+gl.addEventListener("pointerup",function(e){if(!gs||e.pointerId!==gs.id)return;var dx=e.clientX-gs.x,g=gs;gs=null;
+if(g.ax===null&&Date.now()-g.t<300){var v=$("v");if(v.paused)v.play().catch(function(){});else v.pause();return}
+if(g.ax==="h"&&Math.abs(dx)>70){var k=ids.indexOf(cur);if(k<0)return;var n=ids[k+(dx<0?1:-1)];if(n!==undefined){hud("📺 "+ch[n].n);play(n)}}});
+gl.addEventListener("pointercancel",function(){gs=null});
+function ttId(x){var m=/video\/(\d{8,})/.exec(x)||/^(\d{8,})$/.exec(x.trim());return m?m[1]:null}
+function ttPanel(){sheet('<h3>🎵 TikTok</h3><p style="font-size:13px;color:var(--mut);margin:0 0 10px">Tempel link video TikTok, lalu putar lewat pemutar resmi TikTok. Aplikasi ini tidak menyisipkan iklan. Daftar tersimpan dan bisa diputar berurutan.</p><input id="tl2" placeholder="Tempel link TikTok"><button class="pr" data-t="add">Tambah dan putar</button>'+tt.map(function(x,i){return '<button data-p="'+i+'">▶ Video '+(i+1)+' · …'+x.slice(-6)+'</button>'}).join("")+(tt.length?'<button data-t="clr">Hapus semua</button>':''));
+$("shc").onclick=function(e){var t=e.target.getAttribute("data-t"),p=e.target.getAttribute("data-p");
+if(p!==null){closeSheet();return ttPlay(+p)}
+if(t==="clr"){tt=[];sv("tv_tt",tt);return ttPanel()}
+if(t!=="add")return;var v=$("tl2").value.trim(),id=ttId(v);
+if(id)return ttAdd(id);
+closeSheet();
+if(/tiktok\.com/i.test(v)&&PX){fetch("/api/resolve?u="+encodeURIComponent(v)).then(function(r){return r.json()}).then(function(j){if(j.id)ttAdd(j.id);else $("now").textContent="Link TikTok tidak dikenali"}).catch(function(){$("now").textContent="Link TikTok tidak dikenali"})}
+else $("now").textContent="Link TikTok tidak dikenali. Pakai link video lengkap (…/video/123…)"}}
+function ttAdd(id){var k=tt.indexOf(id);if(k<0){tt.push(id);k=tt.length-1;sv("tv_tt",tt)}closeSheet();ttPlay(k)}
+function ttPlay(i){if(!tt.length)return;tti=(i+tt.length)%tt.length;$("ttf").src="https://www.tiktok.com/player/v1/"+tt[tti]+"?autoplay=1&rel=0&music_info=1&description=1";$("tt").style.display="flex";$("ttn").textContent=(tti+1)+"/"+tt.length;$("v").pause()}
+function ttClose(){$("ttf").src="about:blank";$("tt").style.display="none"}
+$("ttx").onclick=ttClose;$("ttp").onclick=function(){ttPlay(tti-1)};$("ttnx").onclick=function(){ttPlay(tti+1)};
+window.addEventListener("message",function(e){var d=e.data;if(d&&d["x-tiktok-player"]&&d.type==="onStateChange"&&d.value===0&&tt.length>1)ttPlay(tti+1)});
 function play(i,quiet){
 cur=i;var c=ch[i],v=$("v"),tried=false,tries=0;hist(c.u,c.n);
 if(CCL[c.cc]){trCfg.l=CCL[c.cc];sv("tv_tr",trCfg);if(trOn||(!quiet&&trCfg.a!==false))trStart()}$("now").textContent=c.n;$("msg").style.display="flex";$("msg").textContent="Memuat "+c.n+"…";
@@ -200,10 +264,10 @@ v.play().catch(function(){$("msg").style.display="flex";$("msg").textContent="Ta
 else{v.src=u;v.onerror=function(){if(!tried&&PX){tried=true;go(PX+encodeURIComponent(c.u))}else err("format tidak didukung")};v.play().catch(function(){$("msg").style.display="flex";$("msg").textContent="Tap ▶ di video untuk memutar"})}}
 go(c.u);render()}
 function sheet(h){$("shc").innerHTML=h;$("sh").style.display="flex"}
-function closeSheet(){$("sh").style.display="none"}
+function closeSheet(){$("sh").style.display="none";if(es){es.close();es=null}}
 $("sh").addEventListener("click",function(e){if(e.target===$("sh"))closeSheet()});
 $("chips").addEventListener("click",function(e){var c=e.target.getAttribute("data-c");if(!c)return;
-if(c==="__set")return settings();if(c==="__tr")return trPanel();if(c==="__chk")return checkAll();if(c==="__q")return qPanel();if(c==="__cc")return ccPanel();if(c==="__hd"){hd=!hd;sv("tv_hd",hd);return render()}if(c==="__hist")return histPanel();if(c==="__sl")return sleepPanel();cat=c;render()});
+if(c==="__set")return settings();if(c==="__tr")return trPanel();if(c==="__chk")return checkAll();if(c==="__q")return qPanel();if(c==="__cc")return ccPanel();if(c==="__chat")return chatPanel();if(c==="__tt")return ttPanel();if(c==="__sub")return subPanel();if(c==="__hd"){hd=!hd;sv("tv_hd",hd);return render()}if(c==="__hist")return histPanel();if(c==="__sl")return sleepPanel();cat=c;render()});
 $("regs").addEventListener("click",function(e){var g=e.target.getAttribute("data-g");if(!g)return;rg=g;render()});
 $("q").addEventListener("input",render);
 $("list").addEventListener("click",function(e){var t=e.target,f=t.getAttribute("data-f"),m=t.getAttribute("data-m");
@@ -228,6 +292,7 @@ $("now").textContent=a.length+" channel dimuat";setList(a);resume(a)}
 function fetchList(u){$("now").textContent="Mengambil playlist…";
 fetch(u).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){load(t,true)}).catch(function(){
 $("now").textContent="Gagal ambil playlist. Cek internet, atau tempel isi M3U lewat ⚙️ Playlist."})}
+applySub();
 var saved=null;try{saved=localStorage.getItem("tv_txt")}catch(e){}
 render();
 if(saved&&ld("tv_mode","cc")==="custom")load(saved,false);else loadCC(false);
