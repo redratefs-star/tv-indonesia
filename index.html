@@ -108,12 +108,12 @@ if(l.indexOf("#EXTINF")===0){var lg=/tvg-logo="([^"]*)"/.exec(l),gr=/group-title
 m={n:nm||"Tanpa nama",l:lg?lg[1]:"",g:gr?gr[1]:""}}
 else if(l&&l.charAt(0)!=="#"&&m){m.u=l;out.push(m);m=null}}
 return out}
-function setList(a){ch=a;render();}
+function setList(a){ch=a.concat(cl.filter(function(x){return !YT.test(x.u)}).map(function(x){return{n:x.n,u:x.u,g:"Link sendiri",l:"",cc:"id"}}));render();}
 function catOf(c){return ov[c.u]||auto(c)}
 function render(){
 var q=$("q").value.toLowerCase();
 $("regs").innerHTML=REGS.map(function(c){return '<button class="chip'+(c===rg?" on":"")+'" data-g="'+c+'">📍 '+c+'</button>'}).join("");
-$("chips").innerHTML=CATS.map(function(c){return '<button class="chip'+(c===cat?" on":"")+'" data-c="'+c+'">'+c+'</button>'}).join("")+'<button class="chip'+(trOn?" on":"")+'" data-c="__tr">🌐 Terjemah</button><button class="chip'+(qp!=="auto"?" on":"")+'" data-c="__q">📶 Kualitas'+(qp==="auto"?"":" "+(qp==="low"?"hemat":qp+"p"))+'</button><button class="chip" data-c="__cc">🌏 Negara</button><button class="chip" data-c="__chk">🩺 Cek channel</button><button class="chip'+(hd?" on":"")+'" data-c="__hd">🙈 Sembunyikan mati</button><button class="chip" data-c="__hist">🕘 Riwayat</button><button class="chip'+(slEnd?" on":"")+'" id="slc" data-c="__sl">⏰ Timer'+(slEnd?" "+Math.ceil((slEnd-Date.now())/60000)+"m":"")+'</button><button class="chip" data-c="__rm">🔔 Pengingat</button><button class="chip" data-c="__chat">💬 Chat</button><button class="chip" data-c="__tt">🎵 TikTok</button><button class="chip" data-c="__sub">🔤 Teks</button><button class="chip" data-c="__set">⚙️ Playlist</button>';
+$("chips").innerHTML=CATS.map(function(c){return '<button class="chip'+(c===cat?" on":"")+'" data-c="'+c+'">'+c+'</button>'}).join("")+'<button class="chip'+(trOn?" on":"")+'" data-c="__tr">🌐 Terjemah</button><button class="chip'+(qp!=="auto"?" on":"")+'" data-c="__q">📶 Kualitas'+(qp==="auto"?"":" "+(qp==="low"?"hemat":qp+"p"))+'</button><button class="chip" data-c="__cc">🌏 Negara</button><button class="chip" data-c="__chk">🩺 Cek channel</button><button class="chip'+(hd?" on":"")+'" data-c="__hd">🙈 Sembunyikan mati</button><button class="chip" data-c="__hist">🕘 Riwayat</button><button class="chip'+(slEnd?" on":"")+'" id="slc" data-c="__sl">⏰ Timer'+(slEnd?" "+Math.ceil((slEnd-Date.now())/60000)+"m":"")+'</button><button class="chip" data-c="__cl">▶ Link sendiri</button><button class="chip" data-c="__rm">🔔 Pengingat</button><button class="chip" data-c="__chat">💬 Chat</button><button class="chip" data-c="__tt">🎵 TikTok</button><button class="chip" data-c="__sub">🔤 Teks</button><button class="chip" data-c="__set">⚙️ Playlist</button>';
 ids=[];
 ch.forEach(function(c,i){
 if(q&&(c.n+c.g).toLowerCase().indexOf(q)<0)return;
@@ -297,6 +297,21 @@ setInterval(rmCheck,15000);
 function net(){if(!navigator.onLine)$("now").textContent="📴 Offline: daftar channel dari cache, siaran butuh internet"}
 window.addEventListener("offline",net);window.addEventListener("online",function(){$("now").textContent="🟢 Kembali online"});
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&!PROXY_BASE)navigator.serviceWorker.register("sw.js").catch(function(){});
+var cl=ld("tv_cl",[]),YT=/(?:youtube\.com\/(?:watch\?v=|live\/)|youtu\.be\/)([\w-]{11})/;
+function clPanel(){
+sheet('<h3>▶ Link sendiri</h3><p style="font-size:13px;color:var(--mut);margin:0 0 10px">Tempel link siaran (.m3u8) atau link YouTube live yang kamu punya. Link tersimpan di daftar.</p><input id="cu" placeholder="https://…/index.m3u8 atau link YouTube"><input id="cname" placeholder="Nama (opsional)"><button class="pr" data-a="go">Putar dan simpan</button>'+cl.map(function(x,i){return '<button data-p="'+i+'">▶ '+esc(x.n)+'</button>'}).join("")+(cl.length?'<button data-a="clr">Hapus semua</button>':''));
+$("shc").onclick=function(e){var a=e.target.getAttribute("data-a"),p=e.target.getAttribute("data-p");
+if(a==="clr"){cl=[];sv("tv_cl",cl);setList(ch.filter(function(c){return c.g!=="Link sendiri"}));return clPanel()}
+if(p!==null){closeSheet();return clPlay(cl[+p])}
+if(a!=="go")return;var u=$("cu").value.trim();if(!/^https?:\/\//i.test(u))return;
+var it={u:u,n:$("cname").value.trim()||u.replace(/^https?:\/\/(www\.)?/,"").slice(0,30)};
+cl=cl.filter(function(x){return x.u!==u});cl.unshift(it);cl=cl.slice(0,30);sv("tv_cl",cl);closeSheet();
+if(!YT.test(u)&&!ch.some(function(c){return c.u===u}))ch=ch.concat([{n:it.n,u:u,g:"Link sendiri",l:"",cc:"id"}]);
+clPlay(it)}}
+function clPlay(it){var y=YT.exec(it.u);
+if(y){$("ttf").src="https://www.youtube.com/embed/"+y[1]+"?autoplay=1";$("ttn").textContent="▶ "+it.n;$("tt").style.display="flex";$("v").pause();return}
+for(var i=0;i<ch.length;i++)if(ch[i].u===it.u)return play(i);
+ch=ch.concat([{n:it.n,u:it.u,g:"Link sendiri",l:"",cc:"id"}]);render();play(ch.length-1)}
 function play(i,quiet){
 cur=i;var c=ch[i],v=$("v"),tried=false,tries=0;hist(c.u,c.n);
 if(CCL[c.cc]){trCfg.l=CCL[c.cc];sv("tv_tr",trCfg);if(trOn||(!quiet&&trCfg.a!==false))trStart()}$("now").textContent=c.n;$("msg").style.display="flex";$("msg").textContent="Memuat "+c.n+"…";
@@ -316,7 +331,7 @@ function sheet(h){$("shc").innerHTML=h;$("sh").style.display="flex"}
 function closeSheet(){$("sh").style.display="none";if(es){es.close();es=null}}
 $("sh").addEventListener("click",function(e){if(e.target===$("sh"))closeSheet()});
 $("chips").addEventListener("click",function(e){var c=e.target.getAttribute("data-c");if(!c)return;
-if(c==="__set")return settings();if(c==="__tr")return trPanel();if(c==="__chk")return checkAll();if(c==="__q")return qPanel();if(c==="__cc")return ccPanel();if(c==="__rm")return rmPanel();if(c==="__chat")return chatPanel();if(c==="__tt")return ttPanel();if(c==="__sub")return subPanel();if(c==="__hd"){hd=!hd;sv("tv_hd",hd);return render()}if(c==="__hist")return histPanel();if(c==="__sl")return sleepPanel();cat=c;render()});
+if(c==="__set")return settings();if(c==="__tr")return trPanel();if(c==="__chk")return checkAll();if(c==="__q")return qPanel();if(c==="__cc")return ccPanel();if(c==="__rm")return rmPanel();if(c==="__cl")return clPanel();if(c==="__chat")return chatPanel();if(c==="__tt")return ttPanel();if(c==="__sub")return subPanel();if(c==="__hd"){hd=!hd;sv("tv_hd",hd);return render()}if(c==="__hist")return histPanel();if(c==="__sl")return sleepPanel();cat=c;render()});
 $("regs").addEventListener("click",function(e){var g=e.target.getAttribute("data-g");if(!g)return;rg=g;render()});
 $("q").addEventListener("input",render);
 $("list").addEventListener("click",function(e){var t=e.target,f=t.getAttribute("data-f"),m=t.getAttribute("data-m");
