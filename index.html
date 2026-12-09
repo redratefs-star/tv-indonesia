@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TV Indonesia</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e5322d">
+<link rel="icon" href="icon-192.png">
 <style>
 :root{--bg:#f5f6f8;--card:#fff;--tx:#14181f;--mut:#6b7380;--ac:#e5322d;--bd:#e3e6ea;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1114;--card:#1a1d22;--tx:#eef1f4;--mut:#98a1ad;--bd:#2a2f36}}
@@ -42,6 +45,7 @@ video{width:100%;height:100%;background:#000}
 #ttb{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;color:#fff}
 #ttb button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;padding:8px 14px;font-size:16px;margin-left:6px}
 #ttf{flex:1;width:100%;border:0}
+#rm{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));background:var(--ac);color:#fff;padding:12px;border-radius:14px;z-index:30;display:none;align-items:center;gap:8px}
 #ob{position:absolute;top:6px;right:6px;display:flex;gap:6px;z-index:2}
 #ob button{background:rgba(0,0,0,.5);color:#fff;border:0;border-radius:8px;width:36px;height:36px;font-size:18px}
 #sub small{display:block;font-size:.72em;font-weight:400;opacity:.85}
@@ -55,19 +59,22 @@ video{width:100%;height:100%;background:#000}
 </head>
 <body>
 <div id="app">
-<div id="pl"><video id="v" controls controlsList="nofullscreen" playsinline autoplay></video><div id="ob"><button id="bp">🗗</button><button id="bf">⛶</button></div><div id="gl"></div><div id="hud"></div><div id="sub"></div><div id="msg">Pilih channel untuk mulai nonton 📺</div></div>
+<div id="pl"><video id="v" controls controlsList="nofullscreen" playsinline autoplay></video><div id="ob"><button id="bs">📸</button><button id="ba">🎧</button><button id="br">🔲</button><button id="bc">📡</button><button id="bp">🗗</button><button id="bf">⛶</button></div><div id="gl"></div><div id="hud"></div><div id="sub"></div><div id="msg">Pilih channel untuk mulai nonton 📺</div></div>
 <div id="now">TV Indonesia</div>
 <div id="chips"></div>
 <div id="regs"></div>
 <input id="q" type="search" placeholder="Cari channel…">
 <div id="list"></div>
 </div>
+<div id="rm"></div>
 <div id="tt"><div id="ttb"><button id="ttx">✕ Tutup</button><span id="ttn"></span><span><button id="ttp">◀</button><button id="ttnx">▶</button></span></div><iframe id="ttf" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe></div>
 <div id="sh"><div id="shc"></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
+<script src="hls.min.js"></script>
+<script>window.Hls||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"><\/script>')</script>
 <script>
 var DEF="https://iptv-org.github.io/iptv/countries/id.m3u";
-var PX=(/^https?:$/.test(location.protocol)&&!(location.protocol==="https:"&&location.hostname==="localhost"))?"/api/proxy?u=":"";
+var PROXY_BASE="";
+var PX=PROXY_BASE?PROXY_BASE+"/api/proxy?u=":((/^https?:$/.test(location.protocol)&&!(location.protocol==="https:"&&location.hostname==="localhost"))?"/api/proxy?u=":"");
 var CATS=["Semua","⭐ Favorit","Esport","Kartun","Sinetron","Drama China","Berita","Olahraga","Film","Musik","Lainnya"];
 var RULES=[
 ["Esport",/esport|e-sport|gaming|\bgame\b|mpl|mlbb|dota|valorant|free ?fire/i],
@@ -106,7 +113,7 @@ function catOf(c){return ov[c.u]||auto(c)}
 function render(){
 var q=$("q").value.toLowerCase();
 $("regs").innerHTML=REGS.map(function(c){return '<button class="chip'+(c===rg?" on":"")+'" data-g="'+c+'">📍 '+c+'</button>'}).join("");
-$("chips").innerHTML=CATS.map(function(c){return '<button class="chip'+(c===cat?" on":"")+'" data-c="'+c+'">'+c+'</button>'}).join("")+'<button class="chip'+(trOn?" on":"")+'" data-c="__tr">🌐 Terjemah</button><button class="chip'+(qp!=="auto"?" on":"")+'" data-c="__q">📶 Kualitas'+(qp==="auto"?"":" "+(qp==="low"?"hemat":qp+"p"))+'</button><button class="chip" data-c="__cc">🌏 Negara</button><button class="chip" data-c="__chk">🩺 Cek channel</button><button class="chip'+(hd?" on":"")+'" data-c="__hd">🙈 Sembunyikan mati</button><button class="chip" data-c="__hist">🕘 Riwayat</button><button class="chip'+(slEnd?" on":"")+'" id="slc" data-c="__sl">⏰ Timer'+(slEnd?" "+Math.ceil((slEnd-Date.now())/60000)+"m":"")+'</button><button class="chip" data-c="__chat">💬 Chat</button><button class="chip" data-c="__tt">🎵 TikTok</button><button class="chip" data-c="__sub">🔤 Teks</button><button class="chip" data-c="__set">⚙️ Playlist</button>';
+$("chips").innerHTML=CATS.map(function(c){return '<button class="chip'+(c===cat?" on":"")+'" data-c="'+c+'">'+c+'</button>'}).join("")+'<button class="chip'+(trOn?" on":"")+'" data-c="__tr">🌐 Terjemah</button><button class="chip'+(qp!=="auto"?" on":"")+'" data-c="__q">📶 Kualitas'+(qp==="auto"?"":" "+(qp==="low"?"hemat":qp+"p"))+'</button><button class="chip" data-c="__cc">🌏 Negara</button><button class="chip" data-c="__chk">🩺 Cek channel</button><button class="chip'+(hd?" on":"")+'" data-c="__hd">🙈 Sembunyikan mati</button><button class="chip" data-c="__hist">🕘 Riwayat</button><button class="chip'+(slEnd?" on":"")+'" id="slc" data-c="__sl">⏰ Timer'+(slEnd?" "+Math.ceil((slEnd-Date.now())/60000)+"m":"")+'</button><button class="chip" data-c="__rm">🔔 Pengingat</button><button class="chip" data-c="__chat">💬 Chat</button><button class="chip" data-c="__tt">🎵 TikTok</button><button class="chip" data-c="__sub">🔤 Teks</button><button class="chip" data-c="__set">⚙️ Playlist</button>';
 ids=[];
 ch.forEach(function(c,i){
 if(q&&(c.n+c.g).toLowerCase().indexOf(q)<0)return;
@@ -188,6 +195,7 @@ function ccPanel(){sheet('<h3>Negara siaran</h3><p style="font-size:13px;color:v
 $("shc").onclick=function(e){if(!e.target.getAttribute("data-go"))return;var n=[];[].forEach.call($("shc").querySelectorAll("input[data-cc]"),function(i){if(i.checked)n.push(i.getAttribute("data-cc"))});if(!n.length)n=["id"];ccs=n;sv("tv_cc",ccs);sv("tv_mode","cc");closeSheet();loadCC(false)}}
 function lowIdx(L){var b=0;for(var i=1;i<L.length;i++)if((L[i].bitrate||0)<(L[b].bitrate||0))b=i;return b}
 function applyQ(){if(!hls)return;var L=hls.levels||[];if(!L.length)return;
+if(ao){hls.currentLevel=lowIdx(L);return}
 if(qp==="auto"){hls.currentLevel=-1;return}
 if(qp==="low"){hls.currentLevel=lowIdx(L);return}
 var h=+qp,best=-1,bd=1e9;L.forEach(function(l,i){var d=Math.abs((l.height||0)-h);if(d<bd){bd=d;best=i}});if(best>=0)hls.currentLevel=best}
@@ -241,18 +249,59 @@ if(t==="clr"){tt=[];sv("tv_tt",tt);return ttPanel()}
 if(t!=="add")return;var v=$("tl2").value.trim(),id=ttId(v);
 if(id)return ttAdd(id);
 closeSheet();
-if(/tiktok\.com/i.test(v)&&PX){fetch("/api/resolve?u="+encodeURIComponent(v)).then(function(r){return r.json()}).then(function(j){if(j.id)ttAdd(j.id);else $("now").textContent="Link TikTok tidak dikenali"}).catch(function(){$("now").textContent="Link TikTok tidak dikenali"})}
+if(/tiktok\.com/i.test(v)&&PX){fetch((PROXY_BASE||"")+"/api/resolve?u="+encodeURIComponent(v)).then(function(r){return r.json()}).then(function(j){if(j.id)ttAdd(j.id);else $("now").textContent="Link TikTok tidak dikenali"}).catch(function(){$("now").textContent="Link TikTok tidak dikenali"})}
 else $("now").textContent="Link TikTok tidak dikenali. Pakai link video lengkap (…/video/123…)"}}
 function ttAdd(id){var k=tt.indexOf(id);if(k<0){tt.push(id);k=tt.length-1;sv("tv_tt",tt)}closeSheet();ttPlay(k)}
 function ttPlay(i){if(!tt.length)return;tti=(i+tt.length)%tt.length;$("ttf").src="https://www.tiktok.com/player/v1/"+tt[tti]+"?autoplay=1&rel=0&music_info=1&description=1";$("tt").style.display="flex";$("ttn").textContent=(tti+1)+"/"+tt.length;$("v").pause()}
 function ttClose(){$("ttf").src="about:blank";$("tt").style.display="none"}
 $("ttx").onclick=ttClose;$("ttp").onclick=function(){ttPlay(tti-1)};$("ttnx").onclick=function(){ttPlay(tti+1)};
 window.addEventListener("message",function(e){var d=e.data;if(d&&d["x-tiktok-player"]&&d.type==="onStateChange"&&d.value===0&&tt.length>1)ttPlay(tti+1)});
+var ao=false,ARS=[["contain","Fit"],["cover","Penuh (potong tepi)"],["fill","Rentang"]],ari=ld("tv_ar",0),rms=ld("tv_rm",[]);
+function pad(n){return ("0"+n).slice(-2)}
+function applyAR(){$("v").style.objectFit=ARS[ari][0]}
+function aspect(){ari=(ari+1)%3;sv("tv_ar",ari);applyAR();hud("🔲 "+ARS[ari][1])}
+function shot(){var v=$("v");if(!v.videoWidth){hud("Belum ada gambar");return}
+try{var cv=document.createElement("canvas");cv.width=v.videoWidth;cv.height=v.videoHeight;cv.getContext("2d").drawImage(v,0,0);
+cv.toBlob(function(b){if(!b){hud("Screenshot diblokir siaran ini");return}var a=document.createElement("a"),n=(ch[cur]?ch[cur].n:"tv").replace(/[^\w]+/g,"-");
+a.href=URL.createObjectURL(b);a.download="tv-"+n+"-"+Date.now()+".png";document.body.appendChild(a);a.click();a.remove();hud("📸 Screenshot tersimpan")},"image/png")}catch(e){hud("Screenshot diblokir siaran ini")}}
+function audioMode(){ao=!ao;$("v").style.visibility=ao?"hidden":"visible";$("ba").style.background=ao?"var(--ac)":"";
+if(ao){$("msg").style.display="flex";$("msg").textContent="🎧 Mode audio: video disembunyikan, kualitas terendah untuk hemat data"}else $("msg").style.display="none";
+applyQ()}
+function castHelp(){sheet('<h3>📡 Cast ke TV</h3><p style="font-size:14px">Pemutar ini memakai HLS lewat browser, jadi tombol cast langsung tidak selalu tersedia. Cara yang jalan:</p><p style="font-size:14px">1. Chrome: menu ⋮ lalu <b>Cast</b> atau <b>Kirim</b>, pilih TV, lalu pilih <b>Cast tab</b>.<br>2. Samsung: panel cepat lalu <b>Smart View</b>.<br>3. HP lain: <b>Layar nirkabel / Miracast</b> dari pengaturan.</p>');$("shc").onclick=null}
+function cast(){var v=$("v");try{if(v.remote&&v.remote.prompt)v.remote.prompt().catch(castHelp);else castHelp()}catch(e){castHelp()}}
+$("bs").onclick=shot;$("ba").onclick=audioMode;$("br").onclick=aspect;$("bc").onclick=cast;
+function rmPanel(){var c=cur>=0?ch[cur]:null;
+sheet('<h3>🔔 Pengingat tayang</h3><p style="font-size:13px;color:var(--mut);margin:0 0 10px">Pengingat berbunyi di dalam aplikasi saat aplikasi sedang terbuka. Untuk pengingat saat aplikasi ditutup, tambahkan juga ke kalender HP lewat tombol Kalender.</p>'+
+(c?'<input id="rn" placeholder="Nama acara (opsional)"><input id="rt" type="time" value="20:00"><label style="display:block;margin:6px 0 10px"><input id="rd" type="checkbox" style="width:auto;margin-right:8px">Ulangi setiap hari</label><button class="pr" data-r="add">Simpan untuk '+esc(c.n)+'</button>':'<p>Putar sebuah channel dulu, lalu buka menu ini.</p>')+
+rms.map(function(x,i){return '<p style="margin:14px 0 4px"><b>'+esc(x.n||x.c)+'</b><br><small>'+x.t+' · '+esc(x.c)+(x.d?" · harian":"")+'</small></p><button data-k="'+i+'">📅 Tambah ke kalender</button><button data-x="'+i+'">🗑️ Hapus</button>'}).join(""));
+$("shc").onclick=function(e){var t=e.target,a=t.getAttribute("data-r"),k=t.getAttribute("data-k"),x=t.getAttribute("data-x");
+if(a==="add"){var tm=$("rt").value;if(!tm)return;rms.push({n:$("rn").value.trim(),c:c.n,u:c.u,t:tm,d:$("rd").checked,last:""});sv("tv_rm",rms);try{if(window.Notification&&Notification.permission==="default")Notification.requestPermission()}catch(z){}return rmPanel()}
+if(k!==null)return ics(rms[+k]);
+if(x!==null){rms.splice(+x,1);sv("tv_rm",rms);rmPanel()}}}
+function ics(x){var d=new Date(),p=x.t.split(":");d.setHours(+p[0],+p[1],0,0);if(d<new Date())d.setDate(d.getDate()+1);
+var f=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(d.getHours())+pad(d.getMinutes())+"00";
+var L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//TVIndonesia//ID","BEGIN:VEVENT","UID:"+Date.now()+"@tvindonesia","DTSTAMP:"+new Date().toISOString().replace(/[-:]|\.\d{3}/g,""),"DTSTART:"+f,"DURATION:PT1H","SUMMARY:"+(x.n||"Tonton")+" - "+x.c];
+if(x.d)L.push("RRULE:FREQ=DAILY");
+L.push("BEGIN:VALARM","TRIGGER:-PT5M","ACTION:DISPLAY","DESCRIPTION:"+(x.n||"Tonton")+" di "+x.c,"END:VALARM","END:VEVENT","END:VCALENDAR");
+var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([L.join("\r\n")],{type:"text/calendar"}));a.download="pengingat-tv.ics";document.body.appendChild(a);a.click();a.remove()}
+function rmFire(x){var b=$("rm");b.style.display="flex";
+b.innerHTML='<span style="flex:1">🔔 '+esc(x.n||"Acara")+' di '+esc(x.c)+' (sekarang)</span><button id="rw" style="background:#fff;color:#e5322d;border:0;border-radius:10px;padding:8px 12px;font-weight:700">Tonton</button><button id="rx" style="background:none;border:0;color:#fff;font-size:20px">✕</button>';
+$("rx").onclick=function(){b.style.display="none"};
+$("rw").onclick=function(){b.style.display="none";for(var i=0;i<ch.length;i++)if(ch[i].u===x.u)return play(i)};
+try{if(window.Notification&&Notification.permission==="granted")new Notification("TV Indonesia",{body:(x.n||"Acara")+" di "+x.c+" dimulai"})}catch(e){}
+if(navigator.vibrate)navigator.vibrate([200,100,200])}
+function rmCheck(){var d=new Date(),hm=pad(d.getHours())+":"+pad(d.getMinutes()),key=d.toDateString(),fired=[];
+rms.forEach(function(x){if(x.t===hm&&x.last!==key){x.last=key;fired.push(x)}});
+if(fired.length){rms=rms.filter(function(x){return x.d||fired.indexOf(x)<0});sv("tv_rm",rms);fired.forEach(rmFire)}}
+setInterval(rmCheck,15000);
+function net(){if(!navigator.onLine)$("now").textContent="📴 Offline: daftar channel dari cache, siaran butuh internet"}
+window.addEventListener("offline",net);window.addEventListener("online",function(){$("now").textContent="🟢 Kembali online"});
+if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&!PROXY_BASE)navigator.serviceWorker.register("sw.js").catch(function(){});
 function play(i,quiet){
 cur=i;var c=ch[i],v=$("v"),tried=false,tries=0;hist(c.u,c.n);
 if(CCL[c.cc]){trCfg.l=CCL[c.cc];sv("tv_tr",trCfg);if(trOn||(!quiet&&trCfg.a!==false))trStart()}$("now").textContent=c.n;$("msg").style.display="flex";$("msg").textContent="Memuat "+c.n+"…";
 function err(why){$("msg").style.display="flex";$("msg").textContent="Siaran tidak bisa diputar ("+why+"). Coba channel lain."}
-v.onplaying=function(){$("msg").style.display="none"};
+v.onplaying=function(){if(ao)$("msg").textContent="🎧 Mode audio aktif";else $("msg").style.display="none"};
 function go(u){
 if(hls){hls.destroy();hls=null}
 if(window.Hls&&Hls.isSupported()){hls=new Hls(qp==="low"?{maxBufferLength:60,maxMaxBufferLength:120,abrEwmaDefaultEstimate:300000,fragLoadingMaxRetry:6,levelLoadingMaxRetry:6,manifestLoadingMaxRetry:4,startLevel:0}:{fragLoadingMaxRetry:4,manifestLoadingMaxRetry:3,levelLoadingMaxRetry:3});hls.on(Hls.Events.MANIFEST_PARSED,applyQ);hls.loadSource(u);hls.attachMedia(v);
@@ -267,7 +316,7 @@ function sheet(h){$("shc").innerHTML=h;$("sh").style.display="flex"}
 function closeSheet(){$("sh").style.display="none";if(es){es.close();es=null}}
 $("sh").addEventListener("click",function(e){if(e.target===$("sh"))closeSheet()});
 $("chips").addEventListener("click",function(e){var c=e.target.getAttribute("data-c");if(!c)return;
-if(c==="__set")return settings();if(c==="__tr")return trPanel();if(c==="__chk")return checkAll();if(c==="__q")return qPanel();if(c==="__cc")return ccPanel();if(c==="__chat")return chatPanel();if(c==="__tt")return ttPanel();if(c==="__sub")return subPanel();if(c==="__hd"){hd=!hd;sv("tv_hd",hd);return render()}if(c==="__hist")return histPanel();if(c==="__sl")return sleepPanel();cat=c;render()});
+if(c==="__set")return settings();if(c==="__tr")return trPanel();if(c==="__chk")return checkAll();if(c==="__q")return qPanel();if(c==="__cc")return ccPanel();if(c==="__rm")return rmPanel();if(c==="__chat")return chatPanel();if(c==="__tt")return ttPanel();if(c==="__sub")return subPanel();if(c==="__hd"){hd=!hd;sv("tv_hd",hd);return render()}if(c==="__hist")return histPanel();if(c==="__sl")return sleepPanel();cat=c;render()});
 $("regs").addEventListener("click",function(e){var g=e.target.getAttribute("data-g");if(!g)return;rg=g;render()});
 $("q").addEventListener("input",render);
 $("list").addEventListener("click",function(e){var t=e.target,f=t.getAttribute("data-f"),m=t.getAttribute("data-m");
@@ -292,7 +341,7 @@ $("now").textContent=a.length+" channel dimuat";setList(a);resume(a)}
 function fetchList(u){$("now").textContent="Mengambil playlist…";
 fetch(u).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){load(t,true)}).catch(function(){
 $("now").textContent="Gagal ambil playlist. Cek internet, atau tempel isi M3U lewat ⚙️ Playlist."})}
-applySub();
+applySub();applyAR();net();
 var saved=null;try{saved=localStorage.getItem("tv_txt")}catch(e){}
 render();
 if(saved&&ld("tv_mode","cc")==="custom")load(saved,false);else loadCC(false);
